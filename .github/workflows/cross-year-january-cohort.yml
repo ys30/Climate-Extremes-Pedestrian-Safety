@@ -1,0 +1,43 @@
+name: ERA5 cross-year January cohort reconstruction
+on:
+  push:
+    paths: ['.github/workflows/cross-year-january-cohort.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  match:
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        year: [2021, 2023]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/cache/restore@v4
+        with:
+          path: weather_cache
+          key: era5-cross-year-${{ matrix.year }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            era5-cross-year-${{ matrix.year }}-
+      - run: python src/pilot_events.py --year ${{ matrix.year }} --month 1
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46175632835
+          name: cross-year-${{ matrix.year }}-full-january
+          path: verified
+      - run: cp verified/match_summary.json match_summary.json
+      - run: python src/build_cross_year_cohort.py --year ${{ matrix.year }} --month 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cohort-${{ matrix.year }}-01
+          path: cohort_*_01.json
+          retention-days: 7
+          if-no-files-found: error
