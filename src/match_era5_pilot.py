@@ -8,10 +8,10 @@ def cell(e): return (round(e["lat"]*4)/4,round(e["lon"]*4)/4)
 def distance(a,b,c,d):
     x=math.sin(math.radians(c-a)/2)**2+math.cos(math.radians(a))*math.cos(math.radians(c))*math.sin(math.radians(d-b)/2)**2
     return 6371*2*math.asin(min(1,math.sqrt(x)))
-def fetch(g,month=1):
+def fetch(g,month=1,year=2022):
     import calendar
-    start=datetime(2022,month,1)-timedelta(days=2)
-    end=datetime(2022,month,calendar.monthrange(2022,month)[1])+timedelta(days=1 if month!=1 else 0)
+    start=datetime(year,month,1)-timedelta(days=2)
+    end=datetime(year,month,calendar.monthrange(year,month)[1])+timedelta(days=1 if month!=1 else 0)
     params=dict(latitude=g[0],longitude=g[1],start_date=start.strftime("%Y-%m-%d"),end_date=end.strftime("%Y-%m-%d"),hourly=",".join(VARS),models="era5",timezone="GMT",wind_speed_unit="ms",temperature_unit="celsius",precipitation_unit="mm",cell_selection="nearest",elevation="nan")
     url=BASE+"?"+urllib.parse.urlencode(params)
     cache=Path("weather_cache")/ (hashlib.sha256(url.encode()).hexdigest()+".json")
@@ -47,9 +47,11 @@ def match(e,d,idx):
     if dist>25:return None
     return dict(rural=e["rural"],weather=e["weather"],ksi=e["ksi"],temperature=vals["temperature_2m"],wind=vals["wind_speed_10m"],dew=vals["dew_point_2m"],distance_km=dist,**{f"precipitation_{n}h":math.fsum(rain[-n:]) for n in (1,3,6,24)})
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--per-group',type=int,default=5); p.add_argument('--all',action='store_true'); p.add_argument('--month',type=int,default=1); args=p.parse_args()
+    p=argparse.ArgumentParser(); p.add_argument('--per-group',type=int,default=5); p.add_argument('--all',action='store_true'); p.add_argument('--month',type=int,default=1); p.add_argument('--year',type=int,default=2022,choices=[2021,2022,2023,2024,2025]); args=p.parse_args()
     assert 1<=args.per_group<=25
     events=json.loads(Path("work/events.json").read_text())
+    manifest=json.loads(Path("pilot_manifest.json").read_text())
+    assert manifest.get("year",2022)==args.year and manifest["month"]==args.month
     by=defaultdict(list)
     for e in events:by[cell(e)].append(e)
     selected=[]
@@ -60,13 +62,13 @@ def main():
     output=[]; errors=[]; matched=[]
     for g in selected:
         try:
-            d,idx,url=fetch(g,args.month)
+            d,idx,url=fetch(g,args.month,args.year)
             rows=[match(e,d,idx) for e in by[g]]
             valid=[r for r in rows if r is not None]; matched.extend(valid)
             output.append(dict(requested=g,returned=[d["latitude"],d["longitude"]],url=url,eligible=len(rows),matched=len(valid)))
         except Exception as exc:errors.append(dict(cell=g,error=repr(exc)))
         time.sleep(1.5)
-    result=dict(month=args.month,model="era5",candidate_cells=len(by),selected_cells=len(selected),eligible=sum(len(by[g]) for g in selected),matched=len(matched),cells=output,errors=errors,groups=dict(Counter(str(r["rural"]) for r in matched)),note="Engineering pilot; selected subset is not representative. Police weather is instantaneous categorical reporting; preceding-hour precipitation is not a gold standard. Hourly precipitation ends at floor(event UTC hour).")
+    result=dict(year=args.year,month=args.month,model="era5",candidate_cells=len(by),selected_cells=len(selected),eligible=sum(len(by[g]) for g in selected),matched=len(matched),cells=output,errors=errors,groups=dict(Counter(str(r["rural"]) for r in matched)),note="Engineering pilot; selected subset is not representative. Police weather is instantaneous categorical reporting; preceding-hour precipitation is not a gold standard. Hourly precipitation ends at floor(event UTC hour).")
     result["descriptive_by_group"]={}
     for code in sorted({str(r["rural"]) for r in matched}):
         rows=[r for r in matched if str(r["rural"])==code]
