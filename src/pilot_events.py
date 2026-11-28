@@ -6,11 +6,11 @@ from pathlib import Path
 from audit import Links,get,CATALOG,source,read,audit,key
 
 def main():
-    cli=argparse.ArgumentParser(); cli.add_argument("--month",type=int,default=1); args=cli.parse_args(); assert 1<=args.month<=12
+    cli=argparse.ArgumentParser(); cli.add_argument("--month",type=int,default=1); cli.add_argument("--year",type=int,default=2022,choices=[2021,2022,2023,2024,2025]); args=cli.parse_args(); assert 1<=args.month<=12
     p=Links();p.feed(get(CATALOG).decode("utf-8"))
-    c,cm=read(source(p.urls,2022,"collision"));s,sm=read(source(p.urls,2022,"casualty"))
+    c,cm=read(source(p.urls,args.year,"collision"));s,sm=read(source(p.urls,args.year,"casualty"))
     annual=audit(c,s)
-    assert annual["pedestrian_casualties"]==19327,"Annual source differs from verified baseline"
+    assert annual["pedestrian_casualties"]=={2021:16654,2022:19327,2023:19263,2024:19176,2025:19978}[args.year],"Annual source differs from verified baseline"
     lookup={key(r):r for r in c}
     events=[];excluded=Counter();jan=0
     for r in s:
@@ -38,7 +38,7 @@ def main():
     cells=Counter(tuple(r["grid"]) for r in events)
     out=Path("work");out.mkdir(exist_ok=True)
     (out/"events.json").write_text(json.dumps(events))
-    result=dict(month=args.month,control_availability={k:sum(e["controls"].get(k) not in (None,"","-1") for e in events) for k in events[0]["controls"]} if events else {},source_collision=cm,source_casualty=sm,january_raw=jan,january_eligible=len(events),excluded=dict(excluded),unique_collisions=len({r["collision"] for r in events}),candidate_cells=len(cells),urban_rural=dict(Counter(r["rural"] for r in events)),ksi=sum(r["ksi"] for r in events),note="Rounded 0.1 degree cells are planning approximations, not verified ERA5-Land grid matches.")
+    result=dict(year=args.year,month=args.month,control_availability={k:sum(e["controls"].get(k) not in (None,"","-1") for e in events) for k in events[0]["controls"]} if events else {},source_collision=cm,source_casualty=sm,january_raw=jan,january_eligible=len(events),excluded=dict(excluded),unique_collisions=len({r["collision"] for r in events}),candidate_cells=len(cells),urban_rural=dict(Counter(r["rural"] for r in events)),ksi=sum(r["ksi"] for r in events),note="Rounded 0.1 degree cells are planning approximations, not verified ERA5-Land grid matches.")
     Path("pilot_manifest.json").write_text(json.dumps(result,indent=2))
     print(json.dumps(result,indent=2))
 if __name__=="__main__":main()
