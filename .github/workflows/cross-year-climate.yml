@@ -1,0 +1,50 @@
+name: Cross-year climate replication
+on:
+  push:
+    paths: ['.github/workflows/cross-year-climate.yml','src/cross_year_climate.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 45949649518
+          pattern: cohort-month-*
+          merge-multiple: true
+          path: cohorts
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46189531991
+          pattern: cohort-*-01
+          merge-multiple: true
+          path: cohorts
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46189529243
+          pattern: cohort-*-07
+          merge-multiple: true
+          path: cohorts
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46170540991
+          name: c4-complete-baseline
+      - run: pip install 'pandas==2.2.3' 'statsmodels==0.14.5'
+      - run: python src/cross_year_climate.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cross-year-climate-results
+          path: cross_year_climate.json
+          if-no-files-found: error
