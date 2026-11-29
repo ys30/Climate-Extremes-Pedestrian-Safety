@@ -1,0 +1,50 @@
+name: ERA5 cross-year remaining months
+on:
+  push:
+    paths: ['.github/workflows/era5-cross-year-remaining.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  match:
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        year: [2021, 2023]
+        month: [2, 3, 5, 6, 8, 9, 11, 12]
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/cache/restore@v4
+        with:
+          path: weather_cache
+          key: era5-cross-year-${{ matrix.year }}-m${{ matrix.month }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            era5-cross-year-${{ matrix.year }}-m${{ matrix.month }}-
+      - run: python src/pilot_events.py --year ${{ matrix.year }} --month ${{ matrix.month }}
+      - run: python src/match_era5_pilot.py --year ${{ matrix.year }} --month ${{ matrix.month }} --all
+      - run: python src/build_cross_year_cohort.py --year ${{ matrix.year }} --month ${{ matrix.month }}
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: weather_cache
+          key: era5-cross-year-${{ matrix.year }}-m${{ matrix.month }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cross-year-${{ matrix.year }}-month-${{ matrix.month }}
+          path: |
+            pilot_manifest.json
+            match_summary.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cohort-${{ matrix.year }}-m${{ matrix.month }}
+          path: cohort_*.json
+          retention-days: 7
+          if-no-files-found: error
