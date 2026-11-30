@@ -5,7 +5,7 @@ from collections import Counter
 import match_era5_pilot as m
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--month",type=int,required=True);p.add_argument("--year",type=int,required=True,choices=[2021,2023]);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--month",type=int,required=True);p.add_argument("--year",type=int,required=True,choices=[2021,2023,2024,2025]);a=p.parse_args()
     def offline(*args,**kwargs):raise RuntimeError("Cache miss: network disabled during cohort reconstruction")
     m.urllib.request.urlopen=offline
     events=json.loads(Path("work/events.json").read_text())
