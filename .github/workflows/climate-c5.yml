@@ -82,7 +82,7 @@ jobs:
         with:
           name: c5-complete-baseline
           path: |
-            climate_c4.json
+            climate_c5.json
             c5_plan.json
             grid_inventory.csv
           if-no-files-found: error
