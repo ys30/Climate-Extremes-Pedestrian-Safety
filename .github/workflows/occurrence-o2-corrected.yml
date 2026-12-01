@@ -1,0 +1,44 @@
+name: C5 occurrence O2 exact likelihood audit
+on:
+  push:
+    paths: ['.github/workflows/occurrence-o2-corrected.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46728125639
+          name: c5-occurrence-events
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46504750873
+          name: c5-complete-baseline
+      - run: pip install pandas==2.2.3 statsmodels==0.14.5
+      - uses: actions/cache/restore@v4
+        with:
+          path: occurrence_weather_cache
+          key: occurrence-weather-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: occurrence-weather-v1-
+      - run: python src/occurrence_o2_corrected.py
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: occurrence_weather_cache
+          key: occurrence-weather-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: occurrence-o2-corrected-results
+          path: occurrence_o2_corrected.json
+          if-no-files-found: error
