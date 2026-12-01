@@ -1,0 +1,32 @@
+name: Official DfT codebook audit
+on:
+  push:
+    paths: ['.github/workflows/official-codebook-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46716935063
+          name: c5-reproducibility-cohorts
+      - run: pip install openpyxl==3.1.5
+      - run: python src/audit_official_codebook.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: official-codebook-audit
+          path: |
+            official_data_guide.xlsx
+            official_codebook_audit.json
+          retention-days: 90
+          if-no-files-found: error
