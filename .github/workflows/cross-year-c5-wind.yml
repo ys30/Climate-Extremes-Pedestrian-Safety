@@ -1,0 +1,71 @@
+name: C5 extreme wind annual replication
+on:
+  push:
+    paths: ['.github/workflows/cross-year-c5-wind.yml','src/cross_year_c5_wind.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 45949649518
+          pattern: cohort-month-*
+          merge-multiple: true
+          path: cohorts
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46189531991
+          pattern: cohort-*-01
+          merge-multiple: true
+          path: cohorts
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46189529243
+          pattern: cohort-*-07
+          merge-multiple: true
+          path: cohorts
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46504750873
+          name: c5-complete-baseline
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46214799367
+          pattern: cohort-*-m*
+          merge-multiple: true
+          path: cohorts
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46236721979
+          pattern: cohort-*-m*
+          merge-multiple: true
+          path: cohorts
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46474907051
+          pattern: cohort-*-m*
+          merge-multiple: true
+          path: cohorts
+      - run: pip install 'pandas==2.2.3' 'statsmodels==0.14.5'
+      - run: python src/cross_year_c5_wind.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cross-year-c5-wind-results
+          path: cross_year_c5_wind.json
+          if-no-files-found: error
