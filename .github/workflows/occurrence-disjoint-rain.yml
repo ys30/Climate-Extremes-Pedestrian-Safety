@@ -1,0 +1,30 @@
+name: C5 occurrence disjoint rainfall windows
+on:
+  push:
+    paths: ['.github/workflows/occurrence-disjoint-rain.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46983147949
+          name: occurrence-o2-extended-results
+      - run: pip install pandas==2.2.3 statsmodels==0.14.5
+      - run: python src/occurrence_disjoint_rain.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: occurrence-disjoint-rain-results
+          path: occurrence_disjoint_rain.json
+          retention-days: 90
+          if-no-files-found: error
