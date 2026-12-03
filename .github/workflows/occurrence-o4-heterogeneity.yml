@@ -1,0 +1,32 @@
+name: C5 O4 annual heterogeneity
+on:
+  push:
+    paths: ['.github/workflows/occurrence-o4-heterogeneity.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47037289744
+          pattern: o4-panel-*
+          path: parts
+          merge-multiple: true
+      - run: pip install pandas==2.2.3 statsmodels==0.14.5
+      - run: python src/occurrence_o4_heterogeneity.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: occurrence-o4-heterogeneity-results
+          path: occurrence_o4_heterogeneity.json
+          retention-days: 90
+          if-no-files-found: error
