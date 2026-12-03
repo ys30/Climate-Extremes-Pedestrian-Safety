@@ -1,0 +1,77 @@
+name: C5 occurrence O4 three years
+on:
+  push:
+    paths: ['.github/workflows/occurrence-o4.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        year: [2021, 2022, 2023]
+        batch: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46728125639
+          name: c5-occurrence-events
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46716935063
+          name: c5-reproducibility-cohorts
+      - run: pip install pandas==2.2.3 statsmodels==0.14.5
+      - uses: actions/cache/restore@v4
+        with:
+          path: occurrence_weather_cache
+          key: occurrence-o4-${{ matrix.year }}-${{ matrix.batch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            occurrence-o4-${{ matrix.year }}-${{ matrix.batch }}-
+            occurrence-weather-v1-
+      - run: python src/occurrence_o4_batch.py --year ${{ matrix.year }} --batch ${{ matrix.batch }}
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: occurrence_weather_cache
+          key: occurrence-o4-${{ matrix.year }}-${{ matrix.batch }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: o4-panel-${{ matrix.year }}-${{ matrix.batch }}
+          path: |
+            occurrence_o4_*.csv.gz
+            occurrence_o4_*.json
+          retention-days: 90
+          if-no-files-found: error
+  merge:
+    needs: panel
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: o4-panel-*
+          path: parts
+          merge-multiple: true
+      - run: pip install pandas==2.2.3 statsmodels==0.14.5
+      - run: python src/occurrence_o4_merge.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: occurrence-o4-results
+          path: occurrence_o4.json
+          retention-days: 90
+          if-no-files-found: error
