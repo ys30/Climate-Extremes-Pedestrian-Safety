@@ -13,7 +13,7 @@ hac=pd.read_csv(R/"occurrence_o5_spatial_hac_verified.csv")
 het=pd.read_csv(R/"occurrence_o5_heterogeneity_verified.csv")
 assert len(main)==27 and len(occ)==384 and len(hac)==144 and len(het)==18
 assert not main.duplicated(["outcome","term"]).any()
-labels={"temp5":"Temperature (+5 °C)","hot":"Local hot extreme","cold":"Local cold extreme","wind5":"Wind (+5 m/s)","wind_ext":"Local wind extreme","wet_r01":"Rain 0–1 h","wet_r13":"Rain 1–3 h","wet_r36":"Rain 3–6 h","wet_r624":"Rain 6–24 h"}
+labels={"temp5":"Temperature (+5 °C)","hot":"Local hot extreme","cold":"Local cold extreme","wind5":"Wind (+5 m/s)","wind_ext":"Local wind extreme","wet_r01":"Precipitation 0–1 h","wet_r13":"Precipitation 1–3 h","wet_r36":"Precipitation 3–6 h","wet_r624":"Precipitation 6–24 h"}
 order=list(labels)
 colors=["#0072B2","#D55E00","#009E73"]
 def save(fig,name):
@@ -38,7 +38,7 @@ q=occ[occ.term.eq("wet_r01")].set_index("model").loc[[p+":all:binary" for p in p
 y=np.arange(len(q))
 ax.errorbar(q.IRR,y,xerr=[q.IRR-q.lo,q.hi-q.IRR],fmt="none",ecolor=colors[0],capsize=3)
 for yi,(_,r) in zip(y,q.iterrows()):ax.plot(r.IRR,yi,"o",color=colors[0],markerfacecolor=colors[0] if r.holm_all_p<.05 else "white")
-ax.set_yticks(y,["2021","2022","2023","2024","2025","Exclude 2022","2024–2025","All years"]);ax.invert_yaxis();ax.axvline(1,color=".5",ls="--");ax.set_xlabel("Immediate rainfall IRR (95% CI)")
+ax.set_yticks(y,["2021","2022","2023","2024","2025","Exclude 2022","2024–2025","All years"]);ax.invert_yaxis();ax.axvline(1,color=".5",ls="--");ax.set_xlabel("Immediate precipitation IRR (95% CI)")
 save(fig,"fig2_temporal_replication")
 fig,axs=plt.subplots(1,2,figsize=(8.4,3.4),sharey=True,sharex=True,layout="constrained")
 for ax,model,title in zip(axs,["all:all","external:all"],["All years","Exclude 2022"]):
