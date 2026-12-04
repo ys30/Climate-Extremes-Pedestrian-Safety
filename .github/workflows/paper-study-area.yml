@@ -1,0 +1,34 @@
+name: Historical study area and cohort flow
+on:
+  push:
+    paths: ['.github/workflows/paper-study-area.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  figures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46716935063
+          name: c5-reproducibility-cohorts
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46728125639
+          name: c5-occurrence-events
+      - run: pip install pandas==2.2.3 matplotlib==3.10.1 numpy==2.2.4 cartopy==0.24.1
+      - run: python src/make_study_area_figures.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historical-study-area-figures
+          path: paper/figures/
+          if-no-files-found: error
+          retention-days: 90
