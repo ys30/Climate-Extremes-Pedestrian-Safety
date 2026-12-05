@@ -1,0 +1,5 @@
+- Five-year analysis covers 82,037 recorded pedestrian collisions.
+- Recent precipitation was associated with 7.4% higher collision frequency.
+- The precipitation association persisted in temporal replication.
+- Temperature and wind associations varied across calendar years.
+- Collision frequency and conditional injury severity are distinct outcomes.
