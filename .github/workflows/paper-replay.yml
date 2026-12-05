@@ -1,4 +1,4 @@
-name: Historical archive principal model replay V11.7
+name: Historical archive principal model replay V11.9
 on:
   push:
     paths: ['.github/workflows/paper-replay.yml']
@@ -21,9 +21,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 47495836994
-          name: historical-reproducibility-candidate
-          path: archive
+          run-id: 47549803495
+          name: historical-reproducibility-v11-8
+          path: archive-download
+      - run: |
+          python3 -m zipfile -e archive-download/historical_reproducibility_v11_8.zip archive
+          test -f archive/repository/.github/workflows/annual-cohort.yml
+          test -f archive/SHA256_manifest.json
       - run: pip install pandas==2.2.3 statsmodels==0.14.5 numpy==2.2.4 scipy==1.15.2
       - run: python src/verify_reproducibility_replay.py
       - uses: actions/upload-artifact@v4
