@@ -5,7 +5,7 @@ s=(P/"manuscript_v5.md").read_text()
 t=(P/"tables_and_captions_v10_7.md").read_text()
 si=(P/"supplementary_information_v2.md").read_text()
 refs=s.split("## References",1)[1].split("## Declarations",1)[0]
-assert [int(x) for x in re.findall(r"^\\[(\\d+)\\]",refs,re.M)]==list(range(1,28))
+assert [int(x) for x in re.findall(r"^\[(\d+)\]",refs,re.M)]==list(range(1,28))
 assert "82,037" in s and "80,755" in s
 # Keep manuscript tables editable and insert figures after captions, not as flattened screenshots.
 t=re.sub(r"^# .*\n","",t,count=1)
@@ -14,7 +14,7 @@ for i,name in enumerate(figs):
     path=P/"figures"/(name+".png")
     assert path.is_file() and path.stat().st_size>0,path
     label=str(i+1) if i<4 else "S"+str(i-3)
-    pattern=r"(^\\*\\*Figure "+label+r"\\..*$)"
+    pattern=r"(^\*\*Figure "+label+r"\..*$)"
     t,n=re.subn(pattern,lambda m:m[0]+"\n\n![]("+str(path)+"){width=95%}\n",t,flags=re.M)
     assert n==1,(name,n)
 (O/"manuscript.md").write_text(s+"\n\n"+t)
