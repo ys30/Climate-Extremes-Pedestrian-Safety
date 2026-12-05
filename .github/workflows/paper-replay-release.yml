@@ -1,0 +1,59 @@
+name: Preserve verified principal model replay V12
+on:
+  push:
+    paths: ['.github/workflows/paper-replay-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47555030840
+          name: principal-model-replay
+          path: replay
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47549803495
+          name: historical-reproducibility-v11-8
+          path: archive
+      - run: |
+          python3 - <<'PY'
+          import csv,math,hashlib,json,zipfile
+          from pathlib import Path
+          p=Path("replay")
+          rows=list(csv.DictReader((p/"replay_comparison.csv").open()))
+          assert len(rows)==147 and len({(r["outcome"],r["term"]) for r in rows})==27
+          assert len({(r["outcome"],r["term"],r["metric"]) for r in rows})==147
+          for r in rows:
+              a,b=float(r["original"]),float(r["recomputed"])
+              assert abs(a-b)<=1e-7+1e-5*abs(a)
+              assert r["passed"]=="True"
+          assert abs(max(float(r["abs_delta"]) for r in rows)-7.127222640956887e-07)<1e-12
+          from shutil import copy2
+          copy2("docs/principal_model_reproducibility_v12.md",p)
+          with zipfile.ZipFile("archive/historical_reproducibility_v11_8.zip") as z:
+              manifest=json.loads(z.read("SHA256_manifest.json"))
+              assert len(manifest)==474
+              for r in manifest:
+                  b=z.read(r["path"])
+                  assert len(b)==r["bytes"] and hashlib.sha256(b).hexdigest()==r["sha256"]
+          with zipfile.ZipFile("reproducibility_v12_candidate.zip","w",zipfile.ZIP_DEFLATED) as z:
+              z.write("archive/historical_reproducibility_v11_8.zip","historical_reproducibility_v11_8.zip")
+              for f in sorted(p.iterdir()):
+                  if f.is_file():z.write(f,"replay/"+f.name)
+              z.writestr("RELEASE_STATUS.txt","Candidate for author review only; no DOI, redistribution clearance or final visual approval.")
+          print("Verified 474 archived files and 147 replay comparisons; candidate ZIP assembled")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historical-reproducibility-v12-candidate
+          path: reproducibility_v12_candidate.zip
+          retention-days: 90
+          if-no-files-found: error
