@@ -1,0 +1,23 @@
+name: Major revision baseline figures V13
+on:
+  push:
+    paths: ['.github/workflows/revision-figures.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  figures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pandas==2.2.3 matplotlib==3.10.1 numpy==2.2.4
+      - run: python src/make_revision_figures.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revision-baseline-figures
+          path: paper/figures/
+          if-no-files-found: error
+          retention-days: 90
