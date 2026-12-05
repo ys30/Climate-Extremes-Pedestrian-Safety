@@ -1,7 +1,7 @@
-name: Historical manuscript submission package
+name: Historical manuscript submission package V11.2
 on:
   push:
-    paths: ['.github/workflows/paper-submission.yml']
+    paths: ['.github/workflows/paper-submission.yml', 'src/build_submission_package.py']
   workflow_dispatch:
 permissions:
   contents: read
