@@ -1,0 +1,40 @@
+name: Historical manuscript submission package
+on:
+  push:
+    paths: ['.github/workflows/paper-submission.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47226119662
+          name: historical-paper-figures
+          path: paper/figures
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47437403183
+          name: historical-study-area-figures
+          path: paper/figures
+      - run: sudo apt-get update && sudo apt-get install -y pandoc libreoffice-writer
+      - run: python3 src/build_submission_package.py
+      - run: |
+          for name in manuscript supplement cover_letter_draft highlights; do
+            pandoc "submission/${name}.md" -o "submission/${name}.docx"
+          done
+          libreoffice -env:UserInstallation=file:///tmp/paper-lo --headless --convert-to pdf --outdir submission submission/*.docx
+          test -s submission/manuscript.pdf
+          test -s submission/supplement.pdf
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historical-submission-draft
+          path: submission/
+          if-no-files-found: error
+          retention-days: 90
