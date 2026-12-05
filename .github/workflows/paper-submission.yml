@@ -1,4 +1,4 @@
-name: Historical manuscript submission package V11.5
+name: Historical manuscript submission package V11.7
 on:
   push:
     paths: ['.github/workflows/paper-submission.yml', 'src/build_submission_v7.py']
@@ -30,7 +30,7 @@ jobs:
           name: formatted-bibliography
           path: verified_bibliography
       - run: sudo apt-get update && sudo apt-get install -y pandoc libreoffice-writer
-      - run: python3 src/build_submission_package.py
+      - run: python3 src/build_submission_v7.py
       - run: |
           for name in manuscript supplement cover_letter_draft highlights; do
             pandoc "submission/${name}.md" -o "submission/${name}.docx"
@@ -47,13 +47,15 @@ jobs:
           with zipfile.ZipFile(p/"manuscript.docx") as z:
               images=[n for n in z.namelist() if n.startswith("word/media/")]
               assert len(images)==6, images
+              xml=z.read("word/document.xml").decode()
+              assert "This research received no funding." in xml and "University of New Mexico" in xml
           files=[{"path":str(f.relative_to(p)),"bytes":f.stat().st_size,"sha256":hashlib.sha256(f.read_bytes()).hexdigest()} for f in sorted(p.rglob("*")) if f.is_file()]
           (p/"SHA256_manifest.json").write_text(json.dumps(files,indent=2))
           print("Verified six embedded images and",len(files),"package files")
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: historical-submission-v7-reviewed
+          name: historical-submission-v7-author-updated
           path: submission/
           if-no-files-found: error
           retention-days: 90
