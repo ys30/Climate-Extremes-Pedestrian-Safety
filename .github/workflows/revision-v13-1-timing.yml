@@ -1,0 +1,114 @@
+name: Major revision V13.1 full timing retrieval
+on:
+  push:
+    paths: ['.github/workflows/revision-v13-1-timing.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  timing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        year: [2021, 2022, 2023, 2024, 2025]
+        batch: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        exclude:
+          - year: 2022
+            batch: 0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46716935063
+          name: c5-reproducibility-cohorts
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46728125639
+          name: c5-occurrence-events
+      - run: pip install pandas==2.2.3 numpy==2.2.4 scipy==1.15.2 statsmodels==0.14.5
+      - run: python src/revision_timing_batch.py --year ${{ matrix.year }} --batch ${{ matrix.batch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: timing-${{ matrix.year }}-${{ matrix.batch }}
+          path: revision_timing_*.*
+          if-no-files-found: error
+  validate:
+    needs: timing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: timing-*
+          path: panels
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47571349031
+          name: revision-timing-pilot
+          path: panels
+      - run: pip install pandas==2.2.3
+      - run: |
+          python - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          import pandas as pd
+          expected={2021:14450,2022:17011,2023:16705,2024:16657,2025:17214}
+          root=Path('panels')
+          assert len(list(root.glob('revision_timing_*.json')))==50
+          result={}
+          frames=[]
+          grid_reference=None
+          for year,total in expected.items():
+              grids=set()
+              yearly=[]
+              for batch in range(10):
+                  stem=root/f'revision_timing_{year}_{batch:02d}'
+                  meta=json.loads(stem.with_suffix('.json').read_text())
+                  path=stem.with_suffix('.csv.gz')
+                  assert meta['year']==year and meta['batch']==batch
+                  assert hashlib.sha256(path.read_bytes()).hexdigest()==meta['panel_sha256']
+                  g={tuple(x) for x in meta['grids']}
+                  assert len(g)==20 and not grids.intersection(g)
+                  grids.update(g)
+                  d=pd.read_csv(path)
+                  assert len(d)==meta['hours'] and d['count'].sum()==meta['collisions']
+                  assert d.ksi_count.sum()==meta['ksi_collisions']
+                  assert d.year.eq(year).all()
+                  assert d[['rain_same','rain_future','rain1','rain3','rain6','rain24']].notna().all().all()
+                  yearly.append(d)
+              assert len(grids)==200
+              if grid_reference is None: grid_reference=grids
+              assert grids==grid_reference
+              d=pd.concat(yearly,ignore_index=True)
+              assert not d.duplicated(['grid','utc_hour']).any()
+              assert d['count'].sum()==total
+              result[year]={'grids':len(grids),'events':int(d['count'].sum()),'ksi_events':int(d.ksi_count.sum()),'hours':len(d)}
+              frames.append(d)
+          d=pd.concat(frames,ignore_index=True)
+          assert d['count'].sum()==82037
+          assert not d.duplicated(['grid','utc_hour']).any()
+          d.to_csv('revision_timing_full.csv.gz',index=False,compression='gzip')
+          result['panel_sha256']=hashlib.sha256(Path('revision_timing_full.csv.gz').read_bytes()).hexdigest()
+          Path('revision_timing_full_manifest.json').write_text(json.dumps(result,indent=2))
+          print(json.dumps(result,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revision-timing-full
+          path: |
+            revision_timing_full.csv.gz
+            revision_timing_full_manifest.json
+          if-no-files-found: error
