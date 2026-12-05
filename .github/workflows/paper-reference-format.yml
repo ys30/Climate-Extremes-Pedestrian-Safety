@@ -1,0 +1,20 @@
+name: Manuscript bibliography formatting V11.3
+on:
+  push:
+    paths: ['.github/workflows/paper-reference-format.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bibliography:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 src/format_manuscript_references.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: formatted-bibliography
+          path: |
+            bibliography_audit.json
+            bibliography_formatted.md
+          if-no-files-found: error
