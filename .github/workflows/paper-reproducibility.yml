@@ -1,4 +1,4 @@
-name: Historical reproducibility archive V11.6
+name: Historical reproducibility archive V11.8
 on:
   push:
     paths: ['.github/workflows/paper-reproducibility.yml']
@@ -42,8 +42,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 47494821056
-          name: historical-submission-v7-reviewed
+          run-id: 47496235767
+          name: historical-submission-v7-author-updated
           path: submission
       - uses: actions/download-artifact@v4
         with:
@@ -53,9 +53,27 @@ jobs:
           path: verified_bibliography
       - run: pip install pandas==2.2.3 statsmodels==0.14.5 numpy==2.2.4 scipy==1.15.2
       - run: python src/build_reproducibility_archive.py
+      - run: |
+          python3 - <<'PY'
+          import zipfile,json,hashlib
+          from pathlib import Path
+          root=Path("reproducibility")
+          with zipfile.ZipFile("historical_reproducibility_v11_8.zip","w",zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+              for p in sorted(root.rglob("*")):
+                  if p.is_file(): z.write(p,p.relative_to(root))
+          with zipfile.ZipFile("historical_reproducibility_v11_8.zip") as z:
+              rows=json.loads(z.read("SHA256_manifest.json"))
+              expected={r["path"] for r in rows}|{"SHA256_manifest.json"}
+              assert len(z.namelist())==len(expected) and set(z.namelist())==expected
+              for r in rows:
+                  b=z.read(r["path"])
+                  assert len(b)==r["bytes"] and hashlib.sha256(b).hexdigest()==r["sha256"],r["path"]
+              assert any(n.startswith("repository/.github/workflows/") for n in z.namelist())
+              print("Verified ZIP members and SHA256:",len(rows))
+          PY
       - uses: actions/upload-artifact@v4
         with:
-          name: historical-reproducibility-candidate
-          path: reproducibility/
+          name: historical-reproducibility-v11-8
+          path: historical_reproducibility_v11_8.zip
           retention-days: 90
           if-no-files-found: error
