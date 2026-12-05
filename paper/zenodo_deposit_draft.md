@@ -3,7 +3,7 @@
 Title: Short-Term Weather Exposure and Pedestrian Safety: Temporal Stability and Outcome-Specific Associations Across Five Years in Great Britain — reproducibility materials
 
 Resource type: software and associated research data (candidate package).
-Creators, ORCID, affiliations, funding, related manuscript identifier, licence and access conditions: author confirmation required.
+Creator: sole author (name and ORCID pending). Affiliation: University of New Mexico, USA. Funding: none. Related manuscript identifier, licence and access conditions: author confirmation required.
 Keywords: STATS19, ERA5, pedestrian safety, precipitation, conditional Poisson, injury severity, reproducibility.
 Repository: https://github.com/ys30/Climate-Extremes-Pedestrian-Safety
 
