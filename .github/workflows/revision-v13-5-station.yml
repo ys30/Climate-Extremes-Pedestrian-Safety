@@ -1,4 +1,4 @@
-name: Major revision V13.5 station coverage pilot
+name: Major revision V13.6 station coverage pilot (cloud archive)
 on:
   push:
     paths: ['.github/workflows/revision-v13-5-station.yml']
@@ -23,6 +23,7 @@ jobs:
       - run: pip install pandas==2.2.3 numpy==2.2.4
       - run: python src/revision_station_pilot.py
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: revision-station-pilot
           path: station_pilot.json
