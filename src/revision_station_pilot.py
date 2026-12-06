@@ -2,7 +2,7 @@ import csv,io,json,time,hashlib,urllib.request,urllib.error
 from pathlib import Path
 import numpy as np
 import pandas as pd
-BASE="https://www.ncei.noaa.gov/data/global-hourly/access"
+BASE="https://noaa-global-hourly-pds.s3.amazonaws.com"
 def fetch(url):
     for i in range(4):
         try:
@@ -31,6 +31,7 @@ assert raw is not None
 stations=pd.read_csv(io.BytesIO(raw),dtype={"USAF":str,"WBAN":str})
 stations=stations[(stations.CTRY=="UK") & (stations.END>=20210101) & (stations.BEGIN<=20241231)].dropna(subset=["LAT","LON"]).copy()
 stations["id"]=stations.USAF.str.zfill(6)+stations.WBAN.str.zfill(5)
+stations=stations[stations.id.str.fullmatch(r"\d{11}",na=False)]
 stations["distance"]=stations.apply(lambda x:float(dist(x.LAT,x.LON).min()),axis=1)
 stations=stations[stations.distance<=30].sort_values(["distance","id"]).drop_duplicates("id")
 # Outcome-blind geographic pilot: choose nearest stations across latitude bands.
@@ -44,7 +45,13 @@ for _,s in pilot.iterrows():
         rec=dict(station=s.id,year=year,lat=float(s.LAT),lon=float(s.LON),nearest_grid_km=float(s.distance),url=u)
         if b is None:
             audit.append(dict(rec,status="not_found"));continue
-        q=pd.read_csv(io.BytesIO(b),dtype=str,low_memory=False)
+        try:
+            q=pd.read_csv(io.BytesIO(b),dtype=str,low_memory=False)
+            if not {"STATION","DATE"}.issubset(q.columns):raise ValueError("missing station/date columns")
+            if q.empty or not q.STATION.str.zfill(11).eq(s.id).all():raise ValueError("empty or mismatched station")
+        except (pd.errors.ParserError,UnicodeError,ValueError) as e:
+            audit.append(dict(rec,status="invalid_response",error=str(e),sha256=hashlib.sha256(b).hexdigest(),prefix=b[:160].decode("utf-8",errors="replace")))
+            continue
         aa=[c for c in ["AA1","AA2","AA3","AA4"] if c in q]
         counts={};quality={};conditions={};minutes={};valid_hours=set()
         for c in aa:
@@ -68,3 +75,4 @@ for _,s in pilot.iterrows():
         time.sleep(1)
 Path("station_pilot.json").write_text(json.dumps({"catalog_sha256":hashlib.sha256(raw).hexdigest(),"eligible_stations":len(stations),"pilot_stations":len(pilot),"records":audit,"note":"Availability audit only. Candidate QC/condition interpretation must be verified against NOAA format documentation before inference; missing observations are never treated as zero."},indent=2))
 print(json.dumps(audit,indent=2))
+assert any(x["status"]=="ok" for x in audit),"No validated station CSV files"
