@@ -1,0 +1,43 @@
+name: Major revision V14.1 figures and tables
+on:
+  push:
+    paths: ['.github/workflows/revision-v14-1-figures.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  figures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47607157176
+          name: revision-timing-models
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47607761449
+          name: revision-dose-response
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47608738489
+          name: revision-future-dose
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47694122761
+          name: revision-station-regression
+      - run: pip install pandas==2.2.3 numpy==2.2.4 matplotlib==3.10.1
+      - run: python src/revision_v14_figures.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revision-v14-figures-tables
+          path: revision_v14_outputs/
+          if-no-files-found: error
