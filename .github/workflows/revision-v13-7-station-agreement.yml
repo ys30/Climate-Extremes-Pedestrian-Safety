@@ -1,0 +1,34 @@
+name: Major revision V13.7 station agreement
+on:
+  push:
+    paths: ['.github/workflows/revision-v13-7-station-agreement.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  agreement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47577750789
+          name: revision-timing-full
+      - run: pip install pandas==2.2.3 numpy==2.2.4 scipy==1.15.2
+      - run: python src/revision_station_agreement.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: revision-station-agreement
+          path: |
+            station_coverage_2024.json
+            station_hourly_2024.csv.gz
+            station_matched_2024.csv.gz
+            station_agreement_2024.json
+          if-no-files-found: error
