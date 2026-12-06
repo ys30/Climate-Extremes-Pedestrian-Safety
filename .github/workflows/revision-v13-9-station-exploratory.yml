@@ -1,0 +1,30 @@
+name: Major revision V13.9 exploratory station diagnostics
+on:
+  push:
+    paths: ['.github/workflows/revision-v13-9-station-exploratory.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47577750789
+          name: revision-timing-full
+      - run: pip install pandas==2.2.3 numpy==2.2.4 scipy==1.15.2
+      - run: python src/revision_station_exploratory.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: revision-station-exploratory
+          path: station_exploratory_*
+          if-no-files-found: error
