@@ -1,0 +1,29 @@
+name: Major revision V13.8 station flag audit
+on:
+  push:
+    paths: ['.github/workflows/revision-v13-8-station-flags.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47577750789
+          name: revision-timing-full
+      - run: pip install pandas==2.2.3 numpy==2.2.4
+      - run: python src/revision_station_flag_audit.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revision-station-flag-audit
+          path: station_flag_audit_2024.json
+          if-no-files-found: error
