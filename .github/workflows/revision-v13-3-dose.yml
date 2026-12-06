@@ -1,0 +1,41 @@
+name: Major revision V13.3 dose response
+on:
+  push:
+    paths: ['.github/workflows/revision-v13-3-dose.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  dose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47577750789
+          name: revision-timing-full
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47607157176
+          name: revision-timing-models
+      - run: pip install pandas==2.2.3 numpy==2.2.4 scipy==1.15.2 statsmodels==0.14.5
+      - run: python src/revision_dose_response.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revision-dose-response
+          path: |
+            revision_dose_terms.csv
+            revision_dose_curves.csv
+            revision_dose_support.json
+            revision_timing_summary.csv
+          if-no-files-found: error
