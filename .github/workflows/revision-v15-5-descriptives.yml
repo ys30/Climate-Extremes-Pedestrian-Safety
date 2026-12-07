@@ -1,0 +1,39 @@
+name: V15.5A-E exposure descriptives
+on:
+  push:
+    paths: ['.github/workflows/revision-v15-5-descriptives.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47577750789
+          name: revision-timing-full
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47868368782
+          name: revision-coastal-sensitivity
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47607157176
+          name: revision-timing-models
+      - run: pip install pandas==2.2.3 numpy==2.2.4 scipy==1.15.2
+      - run: python src/revision_exposure_descriptives.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revision-exposure-descriptives
+          path: v155_outputs/
+          if-no-files-found: error
