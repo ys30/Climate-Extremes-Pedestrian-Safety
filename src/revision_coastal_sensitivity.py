@@ -85,15 +85,32 @@ url="https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojs
 p=Path("ne_10m_land.geojson")
 urllib.request.urlretrieve(url,p)
 land=gpd.read_file(p).to_crs(4326)
-land=land[land.intersects(box(-12,48,5,62))].to_crs(27700)
+# Clip in geographic coordinates BEFORE projecting: intersecting a bounding
+# box alone retains huge Eurasian polygons extending beyond the CRS area.
+from shapely import make_valid
+bounds=box(-12,48,5,62)
+land=land[land.intersects(bounds)].copy()
+invalid_source=int((~land.is_valid).sum())
+land.geometry=land.geometry.map(make_valid).intersection(bounds)
+land=land[~land.is_empty].copy().explode(index_parts=False)
+land=land[land.geom_type.isin(["Polygon","MultiPolygon"])].to_crs(27700)
+invalid_projected=int((~land.is_valid).sum())
+land.geometry=land.geometry.map(make_valid)
+land=land.explode(index_parts=False)
+land=land[land.geom_type.isin(["Polygon","MultiPolygon"])]
 geom=unary_union(land.geometry)
-assert geom.is_valid
+assert geom.is_valid and not geom.is_empty
+print("geometry audit",invalid_source,invalid_projected,geom.bounds)
+assert all(np.isfinite(geom.bounds))
+# Artificial clipping edges must lie well outside the study region.
+clip_boundary=gpd.GeoSeries([bounds.boundary],crs=4326).to_crs(27700).iloc[0]
 grids=sorted(d.grid.unique())
 records=[]
 for g in grids:
     lat,lon=ast.literal_eval(g)
     pt=gpd.GeoSeries([Point(lon,lat)],crs=4326).to_crs(27700).iloc[0]
     # Local projected 25-km square is a support proxy, not the exact ERA5 native cell.
+    assert bounds.contains(Point(lon,lat)) and pt.distance(clip_boundary)>100000
     patch=box(pt.x-12500,pt.y-12500,pt.x+12500,pt.y+12500)
     inside=bool(geom.covers(pt))
     signed=(1 if inside else -1)*pt.distance(geom.boundary)/1000
@@ -132,6 +149,6 @@ for period,base in [("all",np.ones(len(d),bool)),("exclude2022",d.year.ne(2022))
                         out.append(dict(rec,term=k,IRR=float(np.exp(beta[i])),lo=float(np.exp(beta[i]-crit*se[i])),hi=float(np.exp(beta[i]+crit*se[i])),p=float(pval[i]),holm_p=float(adj[i])))
 z=pd.DataFrame(out);assert not z.empty
 z.to_csv("revision_coastal_terms.csv",index=False)
-Path("revision_coastal_manifest.json").write_text(json.dumps(dict(source=url,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),note="Natural Earth coastline and projected square support proxy, not native ERA5 land-sea mask",audit=audit),indent=2,allow_nan=False))
+Path("revision_coastal_manifest.json").write_text(json.dumps(dict(source=url,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),invalid_source=invalid_source,invalid_projected=invalid_projected,note="Natural Earth coastline and projected square support proxy, not native ERA5 land-sea mask",audit=audit),indent=2,allow_nan=False))
 print(geo.describe(include="all").to_string())
 print(z[z.outcome.eq("all")&z.covariance.eq("week")&z.term.isin(["wet_same","rain_light","rain_moderate","rain_strong"])].to_string(index=False))
