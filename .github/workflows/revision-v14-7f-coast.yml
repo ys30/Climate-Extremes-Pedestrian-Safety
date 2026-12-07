@@ -1,4 +1,4 @@
-name: Major revision V14.7F coastal sensitivity
+name: Major revision V14.7F coastal sensitivity (geometry fix)
 on:
   push:
     paths: ['.github/workflows/revision-v14-7f-coast.yml']
@@ -15,7 +15,7 @@ jobs:
       OMP_NUM_THREADS: '1'
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - uses: actions/download-artifact@v4
