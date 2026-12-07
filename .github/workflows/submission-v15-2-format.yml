@@ -1,0 +1,30 @@
+name: V15.2 manuscript formatting
+on:
+  push:
+    paths: ['.github/workflows/submission-v15-2-format.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47878153695
+          name: Weather_Pedestrian_II_V15.0_candidate
+      - run: sudo apt-get update && sudo apt-get install -y pandoc libreoffice-writer
+      - run: pip install pandas==2.2.3 numpy==2.2.4 matplotlib==3.10.1
+      - run: python src/format_submission_v15_2.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Weather_Pedestrian_II_V15.2_candidate
+          path: Weather_Pedestrian_II_V15.2_candidate.zip
+          if-no-files-found: error
