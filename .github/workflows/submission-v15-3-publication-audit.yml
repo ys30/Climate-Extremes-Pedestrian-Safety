@@ -1,4 +1,4 @@
-name: V15.3 publication structure audit
+name: V15.3 publication structure audit retry
 on:
   push:
     paths: ['.github/workflows/submission-v15-3-publication-audit.yml']
@@ -28,4 +28,6 @@ jobs:
           name: v15-publication-audit
           path: publication_audit/
           if-no-files-found: error
-      - run: test "$(cat publication_audit/gate.txt)" = 0
+      - name: Enforce publication audit gate
+        run: |
+          test "$(cat publication_audit/gate.txt)" = 0
