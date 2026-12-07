@@ -1,0 +1,109 @@
+name: V15.0 submission candidate
+on:
+  push:
+    paths: ['.github/workflows/submission-v15.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47493981444
+          name: formatted-bibliography
+          path: v15_inputs/bibliography
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47607157176
+          name: revision-timing-models
+          path: v15_inputs/timing
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47607761449
+          name: revision-dose-response
+          path: v15_inputs/dose
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47608738489
+          name: revision-future-dose
+          path: v15_inputs/future
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47689566777
+          name: revision-station-flag-audit
+          path: v15_inputs/station_flags
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47694122761
+          name: revision-station-regression
+          path: v15_inputs/station_models
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47695941789
+          name: revision-v14-figures-tables
+          path: v15_inputs/figures
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47702785355
+          name: revision-spatial-hac
+          path: v15_inputs/hac
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47740496126
+          name: revision-calendar-sensitivity
+          path: v15_inputs/calendar
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47741912734
+          name: revision-v14-freeze
+          path: v15_inputs/freeze
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47760715254
+          name: revision-final-sensitivity
+          path: v15_inputs/threshold_cold
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47767790008
+          name: revision-ksi-contrast
+          path: v15_inputs/ksi
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47774167720
+          name: revision-temperature-influence
+          path: v15_inputs/temperature
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47868368782
+          name: revision-coastal-sensitivity
+          path: v15_inputs/coast
+      - run: sudo apt-get update && sudo apt-get install -y pandoc libreoffice-writer
+      - run: pip install pandas==2.2.3
+      - run: python src/build_submission_v15.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Weather_Pedestrian_II_V15.0_candidate
+          path: Weather_Pedestrian_II_V15.0_candidate.zip
+          if-no-files-found: error
