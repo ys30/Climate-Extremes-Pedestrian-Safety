@@ -1,0 +1,49 @@
+name: Major revision V14.5 numerical freeze audit
+on:
+  push:
+    paths: ['.github/workflows/revision-v14-5-freeze.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47607157176
+          name: revision-timing-models
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47608738489
+          name: revision-future-dose
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47702785355
+          name: revision-spatial-hac
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47740496126
+          name: revision-calendar-sensitivity
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47694122761
+          name: revision-station-regression
+      - run: pip install pandas==2.2.3 numpy==2.2.4
+      - run: python src/revision_v14_freeze.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revision-v14-freeze
+          path: revision_freeze/
+          if-no-files-found: error
