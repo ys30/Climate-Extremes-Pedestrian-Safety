@@ -1,0 +1,53 @@
+name: V16.0 integrated author-review candidate
+on:
+  push:
+    paths: ['.github/workflows/submission-v16.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47891813894
+          name: Weather_Pedestrian_II_V15.2_candidate
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47941503304
+          name: revision-exposure-descriptives
+          path: v16_inputs/descriptives
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47949191728
+          name: revision-wind-influence
+          path: v16_inputs/wind_influence
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47904855512
+          name: v15-publication-audit-b
+          path: v16_inputs/publication_audit
+      - run: sudo apt-get update && sudo apt-get install -y pandoc libreoffice-writer
+      - run: pip install pandas==2.2.3 numpy==2.2.4 matplotlib==3.10.1 pymupdf==1.25.5
+      - run: python src/build_submission_v16.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Weather_Pedestrian_II_V16.0_candidate
+          path: Weather_Pedestrian_II_V16.0_candidate.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V16-manuscript-page-previews
+          path: v16_page_previews/
+          if-no-files-found: error
