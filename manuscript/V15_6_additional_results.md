@@ -1,0 +1,19 @@
+# V15.6 verified additions
+## Exposure distributions
+Among 303,909 grid-hours in event-containing matched strata, 69,908 (23.00%) had at least 0.1 mm total precipitation in the collision-containing hour. Of 82,037 recorded collisions, 19,409 (23.66%) occurred in these wet hours, including 5,983 KSI collisions. Prior-hour, 1–3 h, 3–6 h, 6–24 h and subsequent-hour wet proportions were 23.39%, 28.44%, 31.77%, 57.61% and 22.61%, respectively. These intervals differ in duration and may be wet concurrently. These are matched-sample descriptions rather than population exposure prevalence or causal attributable counts. Mean temperature and wind speed were 11.81 degrees C (SD 5.88) and 4.55 m/s (SD 2.29). Local hot, cold and extreme-wind indicators occurred in 8.89%, 3.15% and 4.33% of matched hours, respectively; these do not establish climate-change attribution.
+
+## Continuous precipitation contrasts
+In the corrected continuous log(1+precipitation) model retaining all four disjoint historical windows, exclusion of 2022 yielded containing-hour IRRs of 1.106077 (1.067405–1.146151) and 1.314126 (1.193323–1.447159) for 0.5 and 2 mm relative to zero (coefficient Holm p=7.556808e-7). The 5-mm contrast (1.561309) exceeds the positive-exposure 99th percentile of 2.7 mm and is not emphasized. For the 3–6 h antecedent interval, a 2-mm contrast was 0.954970 (0.919687–0.991607), but the coefficient did not survive Holm correction (p=0.150373). The historical preceding-hour model reported a negative log-dose coefficient for the 3–6 h window (IRR 0.955, 0.930–0.981; Holm p=0.0068, as identified in the original review); its different timing and specification preclude treating it as a corrected-model result. Avoidance or temporal displacement remain hypotheses, not established mechanisms. The corrected continuous model does not include subsequent-hour precipitation; distinguish it from the categorical future-adjusted model.
+
+## Coastal exposure support
+Twenty-one grid centres were outside mapped land (5,678 collisions), and 18 projected 25-km squares had land fraction below 50% (3,808 collisions). These are Natural Earth geometry proxies rather than native ERA5 land-sea fractions.
+
+## Wind interaction and 2023 influence
+The exploratory wet-by-wind interaction (continuous wind per 5 m/s, centred at 5 m/s) retained historical and subsequent binary precipitation and the original meteorological controls. The interaction IRR ratio for all collisions was 1.092799 (1.040096–1.148173; Holm p=0.005971) in the pooled sample and 1.078997 (1.020356–1.141008; Holm p=0.086988) excluding 2022, using grid/week covariance. No annual interaction or KSI interaction survived its within-model Holm adjustment in that covariance specification. No joint annual heterogeneity test was performed. These results do not establish a mechanism explaining the 2024 wind association.
+
+For 2023, grids were ranked by the absolute first-order estimated shift in the containing-hour wet coefficient, followed by exact deletion refits of whole grids. The baseline all-collision IRR was 1.051319 (0.988569–1.118053); deleting 1, 5 and 10 grids gave 1.062749, 1.046560 and 1.030304, respectively. None survived Holm adjustment. The corresponding KSI estimates were 1.073373, 1.096838, 1.094746 and 1.084183. These are adaptive influence diagnostics, not independent validation or grounds for selective exclusion. Narrower intervals do not identify the source of uncertainty.
+
+## Evidence
+Descriptive statistics and continuous contrasts: run 47941503304, artifact 16115319402.
+Wind interaction and influence: run 47949191728, artifact 16118755668.
+All new evidence is supplementary to the primary timing and intensity analyses. Original review requested additional external observations, police proxy comparison, non-pedestrian control outcome, historical specification curve, speed-limit stratification and archival/author confirmations; these are not claimed complete.
