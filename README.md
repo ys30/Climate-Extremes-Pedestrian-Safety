@@ -2,7 +2,7 @@
 
 Phase II research on hourly weather exposure and recorded pedestrian collision occurrence in Great Britain (STATS19).
 
-**Status: major revision in progress (V14.2).** [Working manuscript sections](manuscript/V14_2_revision_sections.md). This is an observational matched analysis, not a causal estimate of pedestrian per-trip risk.
+**Status: V16.0 integrated author-review candidate generated and audited (8 December 2026).** Not yet submission-ready. [Full candidate ZIP](https://github.com/ys30/Climate-Extremes-Pedestrian-Safety/actions/runs/48115859324/artifacts/16193471246) · [Page previews](https://github.com/ys30/Climate-Extremes-Pedestrian-Safety/actions/runs/48115859324/artifacts/16191683710). This is an observational matched analysis, not a causal estimate of pedestrian per-trip risk.
 
 ## Study design
 - 2021–2025: 82,037 recorded pedestrian collisions, including 25,529 KSI collisions, across 200 selected grid cells.
@@ -34,7 +34,15 @@ Grid/week two-way covariance; correction within each model, not across all speci
 NOAA station analyses are exploratory: all positive one-hour field records in the 2024 audit used condition 3, with unresolved accumulation semantics. Station associations are not formal external validation. The matched comparison replaces only containing-hour precipitation; other weather covariates remain ERA5.
 
 ## Remaining work
-Formal independent gauge validation (MIDAS access), corrected-model spatial HAC sensitivity, calendar/pandemic sensitivity, manuscript integration and exact reviewer-response reconciliation. No submission-ready claim.
+Corrected-model spatial HAC, calendar/pandemic, coastal, threshold, temperature, severity contrast, wind interaction, and 2023 influence analyses have been completed. Original-review reconciliation and integrated author-review draft completed. Remaining: formal gauge validation and police weather/surface proxy comparison; non-pedestrian control outcome; historical specification curve and speed-limit stratification; claim-level reference verification including uncited reference 24; human page review; author declarations and journal selection; licensing and permanent archive. Some original requests remain only partially addressed.
+
+## V16.0 candidate and audit
+- [Integrated candidate run](https://github.com/ys30/Climate-Extremes-Pedestrian-Safety/actions/runs/48115859324): 378 checks passed, 321 files, four embedded figures and four editable main tables; Word and PDF versions of manuscript, supplement, reviewer response and cover letter.
+- [Exposure descriptions and continuous dose contrasts](https://github.com/ys30/Climate-Extremes-Pedestrian-Safety/actions/runs/47941503304): 303,909 matched hours; containing-hour wet fraction 23.00%; 19,409 collisions in wet hours (23.66%).
+- [Wind interaction and 2023 grid influence](https://github.com/ys30/Climate-Extremes-Pedestrian-Safety/actions/runs/47949191728): pooled interaction ratio 1.093 (Holm p=.005971); exclude-2022 ratio 1.079 (Holm p=.086988). Exploratory only. All 2023 adaptive deletion fits fail to reject after Holm correction.
+- [Original reviewer reconciliation](manuscript/V15_4_original_review_reconciliation.md) (historical working matrix) and [verified additions](manuscript/V15_6_additional_results.md); the updated response is in the V16 candidate.
+- Prior audits: 188, 463 and 348 passed checks; the last also reported three nonblocking warnings. These and the V16 checks overlap and are not independent scientific validation.
+- Candidate artifact expires 8 March 2027; not a permanent repository or DOI. No raw event panel redistributed.
 
 ## Original project context
 Phase I: https://github.com/ys30/Climate-Pedestrian-Safety-STATS19. Original Phase II scope also considered climate anomalies, urban–rural heterogeneity, longer historical extensions and future scenarios; these are not claimed as completed by the present revision.
