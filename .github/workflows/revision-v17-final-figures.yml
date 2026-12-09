@@ -1,4 +1,4 @@
-name: V17.9 verified second round figures
+name: V17.9B coastline and cohort figures
 on:
   push:
     paths: ['.github/workflows/revision-v17-final-figures.yml']
@@ -45,7 +45,7 @@ jobs:
           run-id: 47868368782
           name: revision-coastal-sensitivity
           path: coast
-      - run: pip install pandas==2.2.3 numpy==2.2.4 matplotlib==3.10.1
+      - run: pip install pandas==2.2.3 numpy==2.2.4 matplotlib==3.10.1 shapely==2.0.7
       - run: python -m py_compile src/revision_r2_final_figures.py
       - run: python src/revision_r2_final_figures.py
       - uses: actions/upload-artifact@v4
