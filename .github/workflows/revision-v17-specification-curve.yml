@@ -1,4 +1,4 @@
-name: V17.6 harmonized specification curve
+name: V17.6B harmonized specification curve
 on:
   push:
     paths: ['.github/workflows/revision-v17-specification-curve.yml']
@@ -26,6 +26,7 @@ jobs:
           run-id: 47868368782
           name: revision-coastal-sensitivity
       - run: pip install pandas==2.2.3 numpy==2.2.4 scipy==1.15.2 statsmodels==0.14.5 matplotlib==3.10.1
+      - run: python -m py_compile src/revision_r2_specification_curve.py
       - run: OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python src/revision_r2_specification_curve.py
       - uses: actions/upload-artifact@v4
         with:
