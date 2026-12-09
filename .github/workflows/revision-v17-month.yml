@@ -1,0 +1,34 @@
+name: V17.1 R2 month covariance and symmetric contrasts
+on:
+  push:
+    paths: ['.github/workflows/revision-v17-month.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47577750789
+          name: revision-timing-full
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47868368782
+          name: revision-coastal-sensitivity
+      - run: pip install pandas==2.2.3 numpy==2.2.4 scipy==1.15.2 statsmodels==0.14.5
+      - run: OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python src/revision_r2_month_covariance.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revision-r2-month
+          path: v17_month/
+          if-no-files-found: error
