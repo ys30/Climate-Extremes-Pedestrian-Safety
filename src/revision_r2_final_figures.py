@@ -78,20 +78,48 @@ for ax,ids,labs in [(axs[0],["aligned_05","prior_05","future_05","aligned_01","p
 axs[0].set_title("Window and threshold (mm)");axs[1].set_title("False-positive / false-negative rates")
 save(fig,"Figure_6_simulation")
 assert len(g)==200 and g.grid.is_unique
-fig,ax=plt.subplots(figsize=(5,6))
-ax.scatter(g.longitude,g.latitude,s=10,color="#285b79")
+# Pinned public-domain Natural Earth geometry, clipped to the study-region view.
+import urllib.request
+from shapely.geometry import shape,box
+url="https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_land.geojson"
+raw=urllib.request.urlopen(url,timeout=120).read()
+region=box(-9,49,3,61)
+fig,ax=plt.subplots(figsize=(6,7))
+def draw(poly):
+    if poly.geom_type=="Polygon":
+        x,y=poly.exterior.xy
+        ax.fill(x,y,facecolor="#e4e5e1",edgecolor="#8f9692",linewidth=.45,zorder=1)
+    elif hasattr(poly,"geoms"):
+        for part in poly.geoms:draw(part)
+land=json.loads(raw)
+for feature in land["features"]:
+    geom=shape(feature["geometry"])
+    if geom.intersects(region):draw(geom.intersection(region))
+ax.scatter(g.longitude,g.latitude,s=11,color="#285b79",alpha=.85,zorder=3,label="Selected grid centres (n=200)")
+ax.set_xlim(-9,3);ax.set_ylim(49,61)
 ax.set_xlabel("Longitude (°)");ax.set_ylabel("Latitude (°)");ax.set_aspect(1/np.cos(np.deg2rad(g.latitude.mean())))
-ax.set_title("Selected 200 grid centres")
+ax.legend(loc="upper right",frameon=False,fontsize=8)
+ax.set_title("Study domain in Great Britain")
+fig.text(.5,.015,"Coastline: Natural Earth v5.1.2 (public domain).",ha="center",fontsize=8)
 save(fig,"Figure_S1_grid_centres")
-fig,ax=plt.subplots(figsize=(7,5));ax.axis("off")
-boxes=[("85,336 pedestrian casualties\nwithin frozen cohort",.87),("82,037 unique pedestrian collisions\n200 selected grids, 2021–2025",.64),("25,529 KSI / 56,508 non-KSI collisions",.41),("65,026 collisions excluding 2022\nTemporal sensitivity within selected domain",.18)]
-for label,y in boxes:
-    ax.text(.5,y,label,ha="center",va="center",transform=ax.transAxes,bbox={"boxstyle":"round,pad=.55","facecolor":"#edf3f6","edgecolor":"#7998a8"})
-for i in range(3):ax.annotate("",xy=(.5,boxes[i+1][1]+.075),xytext=(.5,boxes[i][1]-.075),xycoords="axes fraction",arrowprops={"arrowstyle":"->","color":"0.35"})
-# Last box is a sample sensitivity, not a sequential severity exclusion.
-ax.text(.5,.025,"Counts are verified; upstream national exclusions are not represented.",ha="center",transform=ax.transAxes,fontsize=8)
+fig,ax=plt.subplots(figsize=(8,5));ax.axis("off")
+def node(x,y,label):
+    ax.text(x,y,label,ha="center",va="center",transform=ax.transAxes,bbox={"boxstyle":"round,pad=.55","facecolor":"#edf3f6","edgecolor":"#7998a8"})
+def arrow(x1,y1,x2,y2):
+    ax.annotate("",xy=(x2,y2),xytext=(x1,y1),xycoords="axes fraction",arrowprops={"arrowstyle":"->","color":"0.35"})
+node(.5,.87,"85,336 pedestrian casualties\nwithin frozen cohort")
+node(.5,.62,"82,037 unique pedestrian collisions\n200 selected grids, 2021–2025")
+node(.20,.30,"25,529 KSI\ncollisions")
+node(.50,.30,"56,508 non-KSI\ncollisions")
+node(.80,.30,"65,026 collisions\nexcluding 2022")
+arrow(.5,.79,.5,.70)
+for x in [.20,.50,.80]:arrow(.5,.54,x,.39)
+ax.text(.35,.15,"Mutually exclusive outcomes",ha="center",transform=ax.transAxes,fontsize=9)
+ax.text(.80,.15,"Temporal sensitivity",ha="center",transform=ax.transAxes,fontsize=9)
+ax.text(.5,.025,"Frozen cohort only; upstream national exclusions are not represented.",ha="center",transform=ax.transAxes,fontsize=8)
 save(fig,"Figure_S2_cohort")
+(P/"map_source.json").write_text(json.dumps({"url":url,"sha256":hashlib.sha256(raw).hexdigest(),"license":"Natural Earth public domain"},indent=2))
 s.query("period in ['all','exclude2022'] and subset=='all' and outcome=='all'").to_csv(P/"category_support.csv",index=False)
 audit=[{"file":x.name,"sha256":hashlib.sha256(x.read_bytes()).hexdigest(),"bytes":x.stat().st_size} for x in sorted(P.iterdir())]
-(P/"manifest.json").write_text(json.dumps({"files":audit,"notes":["Figures use verified initial month artifacts; expanded specification curve is separate.","Filled forest markers indicate within-model/contrast-family Holm p<0.05; open otherwise. No significance encoding for descriptive or simulated charts.","Grid-centre coordinate plot is a provisional map without coastline; restore geographic boundary before final submission.","Cohort diagram is restricted to verified frozen cohort counts; not a national screening flow."]},indent=2))
+(P/"manifest.json").write_text(json.dumps({"files":audit,"notes":["Figures use verified initial month artifacts; expanded specification curve is separate.","Filled forest markers indicate within-model/contrast-family Holm p<0.05; open otherwise. No significance encoding for descriptive or simulated charts.","Study map uses pinned Natural Earth v5.1.2 land geometry; source hash recorded.","Cohort diagram distinguishes mutually exclusive outcomes from a parallel temporal sensitivity; not a national screening flow."]},indent=2))
 print("Generated",len(audit),"files")
