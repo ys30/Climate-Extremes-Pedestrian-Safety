@@ -1,4 +1,4 @@
-name: V17.1 R2 month covariance and symmetric contrasts
+name: V17.1B exact stratum month covariance
 on:
   push:
     paths: ['.github/workflows/revision-v17-month.yml']
