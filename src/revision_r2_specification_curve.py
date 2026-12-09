@@ -167,7 +167,10 @@ t.to_csv(P/"historical_T6_verified.csv",index=False)
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-focus=z[(z.covariance=="month")&(z.outcome=="all")&((z.term.str.startswith("same_"))|(z.term.isin(["rain_"+n for n in names[1:])))]
+focal_terms=["rain_"+n for n in names[1:]]
+focus=z.loc[z.covariance.eq("month") & z.outcome.eq("all") & (z.term.str.startswith("same_") | z.term.isin(focal_terms))].copy()
+assert not focus.empty
+assert not focus.duplicated(["period","subset","outcome","spec","term"]).any()
 focus.to_csv(P/"curve_data.csv",index=False)
 for term,g in focus.groupby("term"):
     g=g.sort_values("IRR").reset_index(drop=True)
