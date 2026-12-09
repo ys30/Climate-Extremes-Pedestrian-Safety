@@ -1,0 +1,32 @@
+name: V18.2 EA historical gauge pilot
+on:
+  push:
+    paths: ['.github/workflows/revision-v18-ea-gauge-pilot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47868368782
+          name: revision-coastal-sensitivity
+          path: coast
+      - run: pip install pandas==2.2.3 numpy==2.2.4
+      - run: python -m py_compile src/revision_ea_gauge_pilot.py
+      - run: python src/revision_ea_gauge_pilot.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: revision-ea-gauge-pilot
+          path: ea_pilot/
+          if-no-files-found: warn
