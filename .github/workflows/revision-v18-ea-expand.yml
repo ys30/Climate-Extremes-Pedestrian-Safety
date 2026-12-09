@@ -1,0 +1,43 @@
+name: V18.2B EA historical gauge expansion
+on:
+  push:
+    paths: ['.github/workflows/revision-v18-ea-expand.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  expand:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        batch: [0,1,2,3,4,5,6,7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48393526857
+          name: revision-ea-gauge-pilot
+          path: pilot
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47868368782
+          name: revision-coastal-sensitivity
+          path: coast
+      - run: pip install pandas==2.2.3 numpy==2.2.4
+      - run: python -m py_compile src/revision_ea_gauge_expand.py
+      - run: python src/revision_ea_gauge_expand.py --batch ${{ matrix.batch }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: revision-ea-gauge-expand-${{ matrix.batch }}
+          path: ea_expand/
+          if-no-files-found: error
