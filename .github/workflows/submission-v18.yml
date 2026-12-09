@@ -1,0 +1,79 @@
+name: V18.0 second round author-review candidate
+on:
+  push:
+    paths: ['.github/workflows/submission-v18.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48115859324
+          name: Weather_Pedestrian_II_V16.0_candidate
+          path: v18_inputs/old
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48353419965
+          name: revision-r2-month
+          path: v18_inputs/month
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48369417282
+          name: revision-r2-minute-models
+          path: v18_inputs/minute
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48372940218
+          name: revision-r2-police-proxy
+          path: v18_inputs/proxy
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48373709765
+          name: revision-r2-alignment-simulation
+          path: v18_inputs/simulation
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48383090859
+          name: revision-r2-severity-month
+          path: v18_inputs/severity
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48379521793
+          name: revision-r2-specification-curve
+          path: v18_inputs/specification
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48386146761
+          name: revision-r2-final-figures
+          path: v18_inputs/figures
+      - run: sudo apt-get update && sudo apt-get install -y pandoc libreoffice-writer
+      - run: pip install pandas==2.2.3 numpy==2.2.4 pymupdf==1.25.5
+      - run: python -m py_compile src/build_submission_v18.py
+      - run: python src/build_submission_v18.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Weather_Pedestrian_II_V18.0_candidate
+          path: Weather_Pedestrian_II_V18.0_candidate.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V18-manuscript-page-previews
+          path: v18_previews/
+          if-no-files-found: error
