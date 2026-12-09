@@ -47,7 +47,7 @@ def fit_all(sub,cols):
     row_scores=np.zeros((len(sub),k))
     for i,idx in enumerate(groups):row_scores[idx]=contributions[i,:len(idx)]
     assert np.allclose(row_scores.sum(axis=0),score.sum(axis=0),atol=1e-7)
-    return beta,bread,cov,G,grad,row_scores
+    return beta,bread,cov,G,grad,row_scores,score,np.linalg.cond(info)
 
 def meat(scores,keys):
     q=pd.DataFrame(scores)
@@ -113,19 +113,34 @@ for period,q0 in samples:
                 meta=dict(period=period,subset=subset,outcome=outcome,spec=spec,events=int(q["count"].sum()),hours=len(q),strata=int(q.stratum.nunique()))
                 if (q[cols].nunique()<2).any():
                     audit.append(dict(meta,status="insufficient_support"));continue
-                try:beta,bread,cov,G,grad,row=fit_all(q,cols)
+                try:beta,bread,cov,G,grad,row,exact_scores,condition=fit_all(q,cols)
                 except (AssertionError,np.linalg.LinAlgError,ValueError) as exc:
                     audit.append(dict(meta,status="fit_failed",reason=str(exc)));continue
                 # Aggregate complete conditional stratum scores first.
                 scores=pd.DataFrame(row,columns=cols)
                 scores["stratum"]=q.stratum.to_numpy()
-                ss=scores.groupby("stratum",sort=False)[cols].sum()
-                keys=q.drop_duplicates("stratum").set_index("stratum").loc[ss.index]
-                assert np.allclose(ss.sum().to_numpy(),row.sum(axis=0),atol=1e-7)
+                allocated=scores.groupby("stratum",sort=False)[cols].sum()
+                # fit_all uses the same sort=False group order. Verify group identity explicitly.
+                order=list(q.groupby("stratum",sort=False).indices)
+                assert list(allocated.index)==order
+                keys=q.drop_duplicates("stratum").set_index("stratum").loc[order]
+                ss=pd.DataFrame(exact_scores,index=order,columns=cols)
                 mg,ng=meat(ss.to_numpy(),[keys.grid])
                 mm,nm=meat(ss.to_numpy(),[keys.month_cluster])
                 mi,ni=meat(ss.to_numpy(),[keys.grid,keys.month_cluster])
-                assert np.allclose(cov,bread@mg@bread,atol=1e-10)
+                grid_check=bread@mg@bread
+                abs_error=float(np.max(np.abs(cov-grid_check)))
+                relative_error=float(np.linalg.norm(cov-grid_check)/max(np.linalg.norm(cov),1e-30))
+                score_error=float(np.max(np.abs(allocated.to_numpy()-exact_scores)))
+                diag=dict(meta,information_condition=float(condition),grid_cov_abs_error=abs_error,grid_cov_relative_error=relative_error,max_stratum_score_error=score_error)
+                print(json.dumps(diag),flush=True)
+                # Use exact whole-stratum scores, not allocated hourly scores, for month and grid.
+                # Quarantine a fit if information conditioning or exact-grid agreement is inadequate.
+                if not np.isfinite(condition) or condition>1e12 or relative_error>1e-7 or score_error>1e-7:
+                    audit.append(dict(diag,status="numerically_unstable"))
+                    continue
+                cov=grid_check
+                meta.update(diag)
                 variants=[("grid",cov,ng-1),("month",bread@mm@bread,nm-1),("grid_month",bread@(mg+mm-mi)@bread,min(ng,nm)-1)]
                 for label in ["date","week"]:
                     mt,nt=meat(row,[q[label]])
@@ -162,7 +177,9 @@ for period,q0 in samples:
 for name,z in [("terms",terms),("contrasts",contrasts),("audit",audit),("support",support)]:
     pd.DataFrame(z).to_csv(P/(name+".csv"),index=False)
 a=pd.DataFrame(audit)
+print(a.groupby("status").size().to_string())
 print(a[a.status.eq("fitted")].groupby(["covariance","valid"]).size().to_string())
+print(a[a.status.ne("fitted")].to_string(index=False))
 b=pd.DataFrame(terms)
 print(b.query("period in ['all','exclude2022'] and subset=='all' and outcome=='all' and covariance=='month' and spec in ['M3_future','category_future'] and term in ['wet_same','wet_prior','wet_future','rain_trace_light','rain_light','rain_moderate','rain_strong','rain_heavy']").to_string(index=False))
 print(pd.DataFrame(contrasts).query("period in ['all','exclude2022'] and subset=='all' and outcome=='all' and covariance=='month' and spec=='M3_future'").to_string(index=False))
