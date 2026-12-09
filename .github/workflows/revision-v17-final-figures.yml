@@ -1,0 +1,55 @@
+name: V17.9 verified second round figures
+on:
+  push:
+    paths: ['.github/workflows/revision-v17-final-figures.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  figures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48353419965
+          name: revision-r2-month
+          path: month
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48383090859
+          name: revision-r2-severity-month
+          path: severity
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48372940218
+          name: revision-r2-police-proxy
+          path: proxy
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48373709765
+          name: revision-r2-alignment-simulation
+          path: simulation
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47868368782
+          name: revision-coastal-sensitivity
+          path: coast
+      - run: pip install pandas==2.2.3 numpy==2.2.4 matplotlib==3.10.1
+      - run: python -m py_compile src/revision_r2_final_figures.py
+      - run: python src/revision_r2_final_figures.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revision-r2-final-figures
+          path: v179_figures/
+          if-no-files-found: error
