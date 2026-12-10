@@ -1,0 +1,49 @@
+name: V19.1-A2-A3 common-sample gauge regression
+on:
+  workflow_run:
+    workflows: ["V19.1-A2-A3 fixed EA quarters"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      quarter_run_id:
+        description: Successful fixed-station acquisition run ID
+        required: true
+        default: '48607487218'
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  joint:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7ed33eaace7261e4584364d408b6f56f34dd7289
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event_name == 'workflow_dispatch' && inputs.quarter_run_id || github.event.workflow_run.id }}
+          pattern: revision-r3-ea-quarters-*
+          path: quarters
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48408711109
+          name: revision-ea-gauge-agreement
+          path: agreement
+      - run: pip install pandas==2.2.3 numpy==2.2.4 scipy==1.15.2 statsmodels==0.14.5
+      - run: python -m py_compile src/revision_r3_ea_joint.py
+      - run: OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python src/revision_r3_ea_joint.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revision-r3-ea-joint
+          path: r3_ea_joint/
+          if-no-files-found: error
