@@ -1,0 +1,40 @@
+name: V19.1-A1 intensity contrasts
+on:
+  push:
+    paths: ['.github/workflows/revision-r3-intensity-contrasts.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  contrasts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47577750789
+          name: revision-timing-full
+          path: .
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48353419965
+          name: revision-r2-month
+          path: prior
+      - run: |
+          if [ -f prior/v17_month/terms.csv ]; then cp prior/v17_month/terms.csv prior/terms.csv; fi
+          test -f prior/terms.csv
+      - run: pip install pandas==2.2.3 numpy==2.2.4 scipy==1.15.2 statsmodels==0.14.5
+      - run: python -m py_compile src/revision_r3_intensity_contrasts.py
+      - run: OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python src/revision_r3_intensity_contrasts.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revision-r3-intensity-contrasts
+          path: r3_intensity/
+          if-no-files-found: error
