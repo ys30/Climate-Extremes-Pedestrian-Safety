@@ -1,0 +1,31 @@
+name: V21.3 T3 precipitation onset
+on:
+  push:
+    paths: ['.github/workflows/revision-r4-onset.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  onset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47577750789
+          name: revision-timing-full
+          path: panel
+      - run: pip install pandas==2.2.3 numpy==2.2.4 scipy==1.15.2 statsmodels==0.14.5
+      - run: python -m py_compile src/revision_r4_onset.py
+      - run: OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python src/revision_r4_onset.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revision-r4-onset
+          path: r4_onset/
+          if-no-files-found: error
