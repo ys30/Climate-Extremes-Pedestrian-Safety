@@ -1,0 +1,36 @@
+name: V21.4 T4 gauge coverage
+on:
+  push:
+    paths: ['.github/workflows/revision-r4-coverage.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47577750789
+          name: revision-timing-full
+          path: panel
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48408711109
+          name: revision-ea-gauge-agreement
+          path: agreement
+      - run: pip install pandas==2.2.3 numpy==2.2.4
+      - run: python src/revision_r4_coverage.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revision-r4-coverage
+          path: r4_coverage/
+          if-no-files-found: error
